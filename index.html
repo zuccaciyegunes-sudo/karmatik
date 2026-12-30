@@ -1,0 +1,1472 @@
+<!DOCTYPE html>
+<html lang="tr" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Ticaret Pazaryeri Maliyet ve Kâr Hesaplama</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            trendyol: '#F27A1A',
+                            hepsiburada: '#FF6000',
+                            n11: '#E02424',
+                            pazarama: '#0057FF',
+                            ideasoft: '#10B981',
+                            ciceksepeti: '#E11D48',
+                            shopier: '#1E293B',
+                            compare: '#6366F1'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar for horizontal tabs */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Smooth transitions */
+        .transition-theme {
+            transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+        }
+        input[type="range"] {
+            accent-color: var(--accent-color, #F27A1A);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-theme min-h-screen flex flex-col">
+
+    <!-- Navbar -->
+    <header class="sticky top-0 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 transition-theme">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/20">
+                        <i class="fa-solid fa-calculator text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-base sm:text-lg font-bold tracking-tight leading-none">KârMatik <span class="text-indigo-600 dark:text-indigo-400">E-Ticaret</span></h1>
+                        <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5">2026 Güncel Pazaryeri Maliyet & Kâr Hesaplayıcı</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <button id="themeToggle" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors" title="Koyu/Açık Mod">
+                        <i class="fa-solid fa-moon dark:hidden"></i>
+                        <i class="fa-solid fa-sun hidden dark:inline text-amber-400"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- Marketplace Tabs Navigation -->
+        <div class="mb-6">
+            <div id="tabsContainer" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2">
+                <!-- Tabs will be dynamically rendered here -->
+            </div>
+        </div>
+
+        <!-- Single Marketplace Calculator View -->
+        <div id="calculatorView" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- Left Column: Inputs & Controls -->
+            <div class="lg:col-span-5 space-y-5">
+                
+                <!-- Main Input Card -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-6 transition-theme">
+                    <div class="flex items-center justify-between mb-5">
+                        <h2 id="activeMarketTitle" class="text-lg font-bold flex items-center gap-2.5">
+                            <!-- Title set by JS -->
+                        </h2>
+                        <span id="activeMarketBadge" class="text-xs font-medium px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400">
+                            Esnek KDV Modu
+                        </span>
+                    </div>
+
+                    <div class="space-y-4">
+                        <!-- Row 1: Alış Fiyatı + Esnek KDV -->
+                        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/60 space-y-2.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <label class="text-xs font-bold text-slate-700 dark:text-slate-300">Ürün Alış Fiyatı</label>
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <div class="inline-flex rounded-lg bg-slate-200/70 dark:bg-slate-700/70 p-0.5" data-btn-group="buyVatRate">
+                                        <button type="button" data-val="0" class="px-2 py-0.5 rounded-md text-[11px] font-semibold transition-all text-slate-600 dark:text-slate-300">%0</button>
+                                        <button type="button" data-val="0.01" class="px-2 py-0.5 rounded-md text-[11px] font-semibold transition-all text-slate-600 dark:text-slate-300">%1</button>
+                                        <button type="button" data-val="0.10" class="px-2 py-0.5 rounded-md text-[11px] font-semibold transition-all text-slate-600 dark:text-slate-300">%10</button>
+                                        <button type="button" data-val="0.20" class="px-2 py-0.5 rounded-md text-[11px] font-semibold transition-all bg-indigo-600 text-white shadow-sm">%20</button>
+                                    </div>
+                                    <div class="inline-flex rounded-lg bg-slate-200/70 dark:bg-slate-700/70 p-0.5" data-btn-group="buyVatMode">
+                                        <button type="button" data-val="inc" class="px-2 py-0.5 rounded-md text-[11px] font-semibold transition-all bg-indigo-600 text-white shadow-sm">Dahil</button>
+                                        <button type="button" data-val="exc" class="px-2 py-0.5 rounded-md text-[11px] font-semibold transition-all text-slate-600 dark:text-slate-300">Hariç</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="relative">
+                                <input type="number" id="inpBuyPrice" value="150" min="0" step="0.01" class="w-full pl-3 pr-9 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all">
+                                <span class="absolute right-3 top-2 text-sm font-medium text-slate-400">₺</span>
+                            </div>
+                        </div>
+
+                        <!-- Row 2: Satış Fiyatı + Esnek KDV -->
+                        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/60 space-y-2.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <label class="text-xs font-bold text-slate-700 dark:text-slate-300">Tahmini Satış Fiyatı</label>
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <div class="inline-flex rounded-lg bg-slate-200/70 dark:bg-slate-700/70 p-0.5" data-btn-group="sellVatRate">
+                                        <button type="button" data-val="0" class="px-2 py-0.5 rounded-md text-[11px] font-semibold transition-all text-slate-600 dark:text-slate-300">%0</button>
+                                        <button type="button" data-val="0.01" class="px-2 py-0.5 rounded-md text-[11px] font-semibold transition-all text-slate-600 dark:text-slate-300">%1</button>
+                                        <button type="button" data-val="0.10" class="px-2 py-0.5 rounded-md text-[11px] font-semibold transition-all text-slate-600 dark:text-slate-300">%10</button>
+                                        <button type="button" data-val="0.20" class="px-2 py-0.5 rounded-md text-[11px] font-semibold transition-all bg-indigo-600 text-white shadow-sm">%20</button>
+                                    </div>
+                                    <div class="inline-flex rounded-lg bg-slate-200/70 dark:bg-slate-700/70 p-0.5" data-btn-group="sellVatMode">
+                                        <button type="button" data-val="inc" class="px-2 py-0.5 rounded-md text-[11px] font-semibold transition-all bg-indigo-600 text-white shadow-sm">Dahil</button>
+                                        <button type="button" data-val="exc" class="px-2 py-0.5 rounded-md text-[11px] font-semibold transition-all text-slate-600 dark:text-slate-300">Hariç</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="relative">
+                                <input type="number" id="inpSellPrice" value="320" min="0" step="0.01" class="w-full pl-3 pr-9 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all">
+                                <span class="absolute right-3 top-2 text-sm font-medium text-slate-400">₺</span>
+                            </div>
+                        </div>
+
+                        <!-- Row 3: Komisyon (Satış Adedi kaldırıldı) -->
+                        <div>
+                            <div id="commissionContainer">
+                                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">Komisyon Oranı (%)</label>
+                                <div class="relative">
+                                    <input type="number" id="inpCommission" value="21" min="0" max="100" step="0.1" class="w-full pl-3 pr-8 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all">
+                                    <span class="absolute right-3 top-2.5 text-sm font-medium text-slate-400">%</span>
+                                </div>
+                            </div>
+                            <div id="ideasoftInstallmentContainer" class="hidden">
+                                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">Taksit / Sanal POS Oranı</label>
+                                <select id="selInstallment" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all">
+                                    <option value="3.99" selected>Tek Çekim (%3.99)</option>
+                                    <option value="7.45">2 Taksit (%7.45)</option>
+                                    <option value="9.50">3 Taksit (%9.50)</option>
+                                    <option value="16.55">6 Taksit (%16.55)</option>
+                                    <option value="24.61">9 Taksit (%24.61)</option>
+                                    <option value="33.73">12 Taksit (%33.73)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Row 4: Kargo Firması -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">Kargo Firması</label>
+                            <select id="selCargo" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all">
+                                <!-- Options populated by JS -->
+                            </select>
+                        </div>
+
+                        <!-- Row 4: Desi Butonları & Slider -->
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <label class="text-xs font-semibold text-slate-600 dark:text-slate-400">Paket Desi / KG</label>
+                                <span id="desiBadge" class="text-xs font-bold px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400">1 Desi</span>
+                            </div>
+                            <div id="desiQuickBtns" class="grid grid-cols-8 gap-1.5 mb-2.5">
+                                <button type="button" data-desi="1" class="py-1.5 rounded-lg text-xs font-bold border transition-all bg-indigo-600 text-white border-indigo-600 shadow-sm">1</button>
+                                <button type="button" data-desi="2" class="py-1.5 rounded-lg text-xs font-bold border transition-all bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700">2</button>
+                                <button type="button" data-desi="3" class="py-1.5 rounded-lg text-xs font-bold border transition-all bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700">3</button>
+                                <button type="button" data-desi="5" class="py-1.5 rounded-lg text-xs font-bold border transition-all bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700">5</button>
+                                <button type="button" data-desi="10" class="py-1.5 rounded-lg text-xs font-bold border transition-all bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700">10</button>
+                                <button type="button" data-desi="15" class="py-1.5 rounded-lg text-xs font-bold border transition-all bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700">15</button>
+                                <button type="button" data-desi="20" class="py-1.5 rounded-lg text-xs font-bold border transition-all bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700">20</button>
+                                <button type="button" data-desi="30" class="py-1.5 rounded-lg text-xs font-bold border transition-all bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700">30</button>
+                            </div>
+                            <input type="range" id="inpDesi" min="1" max="30" value="1" class="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-lg cursor-pointer">
+                            <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                                <span>1</span>
+                                <span>5</span>
+                                <span>10</span>
+                                <span>15</span>
+                                <span>20</span>
+                                <span>30</span>
+                            </div>
+                        </div>
+
+                        <!-- Trendyol Specific Options -->
+                        <div id="trendyolOptions" class="p-3.5 rounded-xl bg-orange-50/70 dark:bg-orange-950/20 border border-orange-200/70 dark:border-orange-900/40 space-y-3">
+                            <div class="text-xs font-bold text-orange-700 dark:text-orange-400 flex items-center gap-1.5">
+                                <i class="fa-solid fa-bolt"></i> Trendyol Temin & Barem Ayarları
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">Aynı Gün Kargo (Hizmet Bedeli)</label>
+                                    <select id="selTrendyolSameDay" class="w-full px-2.5 py-2 rounded-lg border border-orange-200 dark:border-orange-800/60 bg-white dark:bg-slate-900 text-xs font-medium focus:outline-none">
+                                        <option value="4.99">Evet (4.99 ₺ + KDV)</option>
+                                        <option value="10.99" selected>Hayır (10.99 ₺ + KDV)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">Barem Temin Süresi (&lt;350 ₺)</label>
+                                    <select id="selTrendyolBaremTime" class="w-full px-2.5 py-2 rounded-lg border border-orange-200 dark:border-orange-800/60 bg-white dark:bg-slate-900 text-xs font-medium focus:outline-none">
+                                        <option value="1day">1 Gün Temin</option>
+                                        <option value="more">1 Günden Fazla</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Pazarama Specific Options -->
+                        <div id="pazaramaOptions" class="hidden p-3.5 rounded-xl bg-blue-50/70 dark:bg-blue-950/20 border border-blue-200/70 dark:border-blue-900/40 space-y-2.5">
+                            <div class="text-xs font-bold text-blue-700 dark:text-blue-400 flex items-center gap-1.5">
+                                <i class="fa-solid fa-bolt"></i> Pazarama Barem Ayarları (&lt;300 ₺)
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">Kargo Temin Süresi</label>
+                                <select id="selPazaramaSameDay" class="w-full px-2.5 py-2 rounded-lg border border-blue-200 dark:border-blue-800/60 bg-white dark:bg-slate-900 text-xs font-medium focus:outline-none">
+                                    <option value="sameDay">Aynı Gün (0 Gün)</option>
+                                    <option value="notSameDay">Aynı Gün Değilse (0 Gün Değilse)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Row 5: Ekstra Maliyet & İndirim -->
+                        <div class="grid grid-cols-1 gap-4">
+                            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/60 space-y-2.5">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <label class="text-xs font-bold text-slate-700 dark:text-slate-300">Ekstra Maliyet (Paketleme vb.)</label>
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <div class="inline-flex rounded-lg bg-slate-200/70 dark:bg-slate-700/70 p-0.5" data-btn-group="extraVatRate">
+                                            <button type="button" data-val="0" class="px-2 py-0.5 rounded-md text-[11px] font-semibold transition-all text-slate-600 dark:text-slate-300">%0</button>
+                                            <button type="button" data-val="0.01" class="px-2 py-0.5 rounded-md text-[11px] font-semibold transition-all text-slate-600 dark:text-slate-300">%1</button>
+                                            <button type="button" data-val="0.10" class="px-2 py-0.5 rounded-md text-[11px] font-semibold transition-all text-slate-600 dark:text-slate-300">%10</button>
+                                            <button type="button" data-val="0.20" class="px-2 py-0.5 rounded-md text-[11px] font-semibold transition-all bg-indigo-600 text-white shadow-sm">%20</button>
+                                        </div>
+                                        <div class="inline-flex rounded-lg bg-slate-200/70 dark:bg-slate-700/70 p-0.5" data-btn-group="extraVatMode">
+                                            <button type="button" data-val="inc" class="px-2 py-0.5 rounded-md text-[11px] font-semibold transition-all bg-indigo-600 text-white shadow-sm">Dahil</button>
+                                            <button type="button" data-val="exc" class="px-2 py-0.5 rounded-md text-[11px] font-semibold transition-all text-slate-600 dark:text-slate-300">Hariç</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="relative">
+                                    <input type="number" id="inpExtraCost" value="5" min="0" step="0.01" class="w-full pl-3 pr-9 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all">
+                                    <span class="absolute right-3 top-2 text-sm font-medium text-slate-400">₺</span>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">İndirim / Kupon Tutarı (Satıştan Düşülür)</label>
+                                <div class="relative">
+                                    <input type="number" id="inpDiscount" value="0" min="0" step="0.01" class="w-full pl-3 pr-9 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all">
+                                    <span class="absolute right-3 top-2.5 text-sm font-medium text-slate-400">₺</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Discount Calculator Helper Card -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 transition-theme">
+                    <h3 class="text-sm font-bold flex items-center gap-2 mb-3 text-slate-800 dark:text-slate-200">
+                        <i class="fa-solid fa-tags text-indigo-500"></i> İskonto Hesaplama Aracı
+                    </h3>
+                    <div class="grid grid-cols-2 gap-3 mb-3">
+                        <div>
+                            <label class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Liste Satış Fiyatı (₺)</label>
+                            <input type="number" id="discBasePrice" value="320" min="0" step="0.01" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">İndirim Oranı (%)</label>
+                            <input type="number" id="discRate" value="15" min="0" max="100" step="0.5" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 text-xs">
+                        <div>
+                            <span class="text-slate-500 dark:text-slate-400 block">İndirim Tutarı</span>
+                            <span id="discAmountOut" class="font-bold text-rose-500 text-sm">48,00 ₺</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-slate-500 dark:text-slate-400 block">İndirimli Fiyat</span>
+                            <span id="discFinalOut" class="font-bold text-emerald-600 dark:text-emerald-400 text-sm">272,00 ₺</span>
+                        </div>
+                        <button id="applyDiscountBtn" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold transition-colors">
+                            Uygula
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Right Column: KPIs, Chart & Breakdown Table -->
+            <div class="lg:col-span-7 space-y-5">
+
+                <!-- Barem / Active Rule Info Banner -->
+                <div id="activeRuleBanner" class="hidden rounded-xl p-3.5 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/50 text-emerald-800 dark:text-emerald-300 text-xs font-medium flex items-center gap-2.5">
+                    <i class="fa-solid fa-circle-check text-emerald-500 text-sm"></i>
+                    <span id="activeRuleText"></span>
+                </div>
+
+                <!-- KPI Grid -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm transition-theme">
+                        <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Toplam Maliyet</span>
+                        <div id="kpiTotalCost" class="text-lg sm:text-xl font-bold mt-1 text-slate-900 dark:text-white">0,00 ₺</div>
+                        <span class="text-[11px] text-slate-400">KDV ve Stopaj Dahil</span>
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm transition-theme">
+                        <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Ödenecek KDV</span>
+                        <div id="kpiPayableVat" class="text-lg sm:text-xl font-bold mt-1 text-amber-600 dark:text-amber-400">0,00 ₺</div>
+                        <span class="text-[11px] text-slate-400">Satış - Gider KDV</span>
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm transition-theme">
+                        <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">%1 Stopaj Kesintisi</span>
+                        <div id="kpiStopaj" class="text-lg sm:text-xl font-bold mt-1 text-slate-700 dark:text-slate-300">0,00 ₺</div>
+                        <span class="text-[11px] text-slate-400">KDV Hariç Satıştan</span>
+                    </div>
+                    <div id="kpiUnitProfitCard" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm transition-theme">
+                        <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Net Kâr</span>
+                        <div id="kpiUnitProfit" class="text-lg sm:text-xl font-extrabold mt-1 text-emerald-600 dark:text-emerald-400">0,00 ₺</div>
+                        <span class="text-[11px] text-slate-400">1 Adet Başına</span>
+                    </div>
+                    <div class="bg-gradient-to-br from-indigo-600 to-purple-600 rounded-2xl p-4 shadow-md text-white col-span-2">
+                        <span class="text-[11px] font-semibold text-indigo-100 uppercase tracking-wider">Kârlılık Oranları</span>
+                        <div class="grid grid-cols-2 gap-3 mt-1.5">
+                            <div>
+                                <div class="text-[10px] text-indigo-200">Satıştan Kâr Marjı</div>
+                                <div id="kpiProfitMargin" class="text-lg sm:text-xl font-extrabold leading-tight">%0,00</div>
+                            </div>
+                            <div class="border-l border-white/20 pl-3">
+                                <div class="text-[10px] text-indigo-200">Alıştan Kâr Oranı</div>
+                                <div id="kpiRoi" class="text-lg sm:text-xl font-extrabold leading-tight">%0,00</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chart Card -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 transition-theme">
+                    <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200 mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-chart-pie text-indigo-500"></i> Gelir ve Maliyet Dağılımı
+                    </h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                        <div class="relative h-48">
+                            <canvas id="costChart"></canvas>
+                        </div>
+                        <div id="chartLegend" class="space-y-2 text-xs">
+                            <!-- Legend generated by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Detailed Breakdown Table -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden transition-theme">
+                    <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                        <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200">Detaylı Maliyet ve KDV Dağılımı</h3>
+                        <span class="text-[11px] text-slate-400">Tüm tutarlar TL (₺) cinsindendir</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                            <thead>
+                                <tr class="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                                    <th class="py-3 px-4 font-semibold">Kalem</th>
+                                    <th class="py-3 px-4 font-semibold text-right">KDV Hariç</th>
+                                    <th class="py-3 px-4 font-semibold text-right">KDV Tutarı</th>
+                                    <th class="py-3 px-4 font-semibold text-right">KDV Dahil</th>
+                                </tr>
+                            </thead>
+                            <tbody id="breakdownTableBody" class="divide-y divide-slate-100 dark:divide-slate-800">
+                                <!-- Rows generated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Comparison View -->
+        <div id="comparisonView" class="hidden space-y-6">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                    <div>
+                        <h2 class="text-lg font-bold flex items-center gap-2">
+                            <i class="fa-solid fa-scale-balanced text-indigo-500"></i> Tüm Pazaryerleri Karşılaştırması
+                        </h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Girdiğiniz alış fiyatı, satış fiyatı, desi ve komisyon oranına göre 7 pazaryerinin en uygun kargo ile kıyaslaması.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-3 text-xs font-semibold">
+                        <span class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800">Alış: <strong id="compBuyBadge">150 ₺</strong></span>
+                        <span class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800">Satış: <strong id="compSellBadge">320 ₺</strong></span>
+                        <span class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800">Desi: <strong id="compDesiBadge">1</strong></span>
+                    </div>
+                </div>
+
+                <!-- Comparison Chart -->
+                <div class="h-64 mb-6">
+                    <canvas id="comparisonChart"></canvas>
+                </div>
+
+                <!-- Comparison Table -->
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead>
+                            <tr class="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                                <th class="py-3 px-4 font-semibold">Pazaryeri</th>
+                                <th class="py-3 px-4 font-semibold">En Uygun Kargo</th>
+                                <th class="py-3 px-4 font-semibold text-right">Kargo (KDV Dahil)</th>
+                                <th class="py-3 px-4 font-semibold text-right">Komisyon</th>
+                                <th class="py-3 px-4 font-semibold text-right">Diğer Kesintiler</th>
+                                <th class="py-3 px-4 font-semibold text-right">Birim Net Kâr</th>
+                                <th class="py-3 px-4 font-semibold text-right">Kâr Oranı</th>
+                            </tr>
+                        </thead>
+                        <tbody id="comparisonTableBody" class="divide-y divide-slate-100 dark:divide-slate-800">
+                            <!-- Rows populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cargo Prices Editor View -->
+        <div id="cargoView" class="hidden space-y-6">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-6 transition-theme">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+                    <div>
+                        <h2 class="text-lg font-bold flex items-center gap-2">
+                            <i class="fa-solid fa-truck-fast text-indigo-500"></i> Kargo Fiyatları Yönetimi (KDV Hariç)
+                        </h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Buradan değiştirdiğiniz her kargo ve barem fiyatı, ilgili pazaryeri hesaplamasına ve karşılaştırma tablosuna anında yansır.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" id="resetCargoPricesBtn" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800/50 hover:bg-rose-100 dark:hover:bg-rose-900/40 transition-colors flex items-center gap-1.5">
+                            <i class="fa-solid fa-rotate-left"></i> Varsayılana Sıfırla
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Marketplace Sub-tabs for Cargo Editor -->
+                <div id="cargoMarketTabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-3 mb-4 border-b border-slate-200 dark:border-slate-800">
+                    <!-- Rendered by JS -->
+                </div>
+
+                <!-- Barem Prices Editor (if applicable) -->
+                <div id="cargoBaremEditor" class="hidden mb-6 p-4 rounded-xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-900/40">
+                    <!-- Rendered by JS -->
+                </div>
+
+                <!-- Desi Table Editor -->
+                <div class="overflow-x-auto max-h-[540px] overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-800">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead class="sticky top-0 z-10 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700" id="cargoTableHead">
+                            <!-- Rendered by JS -->
+                        </thead>
+                        <tbody id="cargoTableBody" class="divide-y divide-slate-100 dark:divide-slate-800">
+                            <!-- Rendered by JS -->
+                        </tbody>
+                    </table>
+                </div>
+                <div class="mt-3 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                    <span>* Tüm fiyatlar <strong>KDV Hariç (TL)</strong> olarak girilmelidir.</span>
+                    <span id="cargoSaveStatus" class="font-semibold text-emerald-600 dark:text-emerald-400 opacity-0 transition-opacity duration-300">
+                        <i class="fa-solid fa-check"></i> Fiyat güncellendi
+                    </span>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-200 dark:border-slate-800 py-5 mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-xs text-slate-500 dark:text-slate-400">
+            Hesaplamalar %20 KDV ve %1 e-ticaret stopajı baz alınarak bilgilendirme amaçlı yapılmaktadır. Güncel kargo ve barem tabloları 2026 verilerini içerir.
+        </div>
+    </footer>
+
+    <script>
+        // ==========================================
+        // 1. VERİ TABLOLARI (KDV Hariç Kargo Fiyatları)
+        // ==========================================
+        const VAT_RATE = 0.20;
+
+        // Yardımcı: 1-10 desi verilmiş diziyi 30 desiye kadar orantılı genişletme
+        function extendDesiArray(arr10) {
+            const result = [...arr10];
+            const last = arr10[arr10.length - 1];
+            const step = (arr10[9] - arr10[7]) / 2 || 10;
+            for (let i = 10; i < 30; i++) {
+                result.push(Number((last + step * (i - 9)).toFixed(2)));
+            }
+            return result;
+        }
+
+        const MARKETPLACES = {
+            trendyol: {
+                id: 'trendyol',
+                name: 'Trendyol',
+                color: '#F27A1A',
+                icon: 'fa-bag-shopping',
+                defaultCommission: 21,
+                cargos: {
+                    'TEX': extendDesiArray([81.95, 81.95, 100.2, 107.2, 114.1, 125.6, 133.41, 142.32, 150.64, 164.18]),
+                    'PTT': extendDesiArray([81.95, 81.95, 100, 105.6, 110.61, 120.83, 129.17, 138.3, 150, 169.84]),
+                    'Aras': extendDesiArray([88.96, 88.96, 100.84, 109.9, 117.85, 128.39, 136.17, 145.27, 153.6, 164.23]),
+                    'Sürat': extendDesiArray([95.54, 95.54, 106.45, 116.4, 122.41, 134.48, 143.61, 152.6, 161.73, 170.86]),
+                    'Kolay Gelsin': extendDesiArray([96.59, 96.59, 107.09, 118.64, 128.09, 138.59, 148.04, 158.54, 167.99, 179.54]),
+                    'DHL': extendDesiArray([97.99, 97.99, 110.99, 124.99, 137.99, 150.99, 159.99, 169.99, 179.99, 189.99]),
+                    'Yurtiçi': extendDesiArray([121.75, 121.75, 132.56, 135.41, 157.16, 164.75, 186.34, 193.5, 205.5, 214.59])
+                },
+                barem: {
+                    '1day': {
+                        low: { TEX: 38.74, PTT: 38.74, Aras: 48.33, Sürat: 54.58, 'Kolay Gelsin': 55.83, DHL: 57.08, Yurtiçi: 83.33 },
+                        high: { TEX: 70.41, PTT: 70.41, Aras: 79.16, Sürat: 85.41, 'Kolay Gelsin': 86.66, DHL: 87.91, Yurtiçi: 113.33 }
+                    },
+                    'more': {
+                        low: { TEX: 73.33, PTT: 73.33, Aras: 80.83, Sürat: 87.08, 'Kolay Gelsin': 88.33, DHL: 89.58, Yurtiçi: 114.16 },
+                        high: { TEX: 78.74, PTT: 78.74, Aras: 86.24, Sürat: 92.49, 'Kolay Gelsin': 93.74, DHL: 94.99, Yurtiçi: 119.16 }
+                    }
+                }
+            },
+            hepsiburada: {
+                id: 'hepsiburada',
+                name: 'Hepsiburada',
+                color: '#FF6000',
+                icon: 'fa-box-open',
+                defaultCommission: 20,
+                serviceFeeExVat: 10.99,
+                paymentServiceRate: 0.01,
+                cargos: {
+                    'HepsiJET': extendDesiArray([78.5, 78.5, 94, 101.84, 108.66, 117.72, 125.6, 132.71, 141.39, 149.12]),
+                    'Aras': extendDesiArray([89.92, 92.34, 100.55, 108.91, 116.23, 126.37, 133.77, 142.47, 150.41, 160.62]),
+                    'PTT': extendDesiArray([93.95, 93.95, 115.09, 115.09, 119.79, 126.83, 133.87, 147.97, 162.07, 183.21]),
+                    'Sürat': extendDesiArray([97.55, 97.55, 110.05, 120, 125.99, 138.57, 147.83, 157.24, 166.64, 175.90]),
+                    'Yurtiçi': extendDesiArray([135.08, 138.51, 147.26, 150.21, 167.73, 173.59, 196.04, 204.40, 216.55, 226.24])
+                }
+            },
+            n11: {
+                id: 'n11',
+                name: 'N11',
+                color: '#E02424',
+                icon: 'fa-store',
+                defaultCommission: 18,
+                phbRate: 0.0235,
+                marketingRate: 0.01,
+                marketplaceFeeRate: 0.0067,
+                cargos: {
+                    'PTT': extendDesiArray([75.76, 75.76, 93.79, 95.26, 95.26, 98.38, 103.85, 114.78, 125.72, 142.11]),
+                    'Aras': extendDesiArray([90.5, 92.14, 102.81, 113.82, 122.05, 132.97, 141.02, 150.45, 159.07, 170.09]),
+                    'Sürat': extendDesiArray([95.32, 95.32, 107.52, 117.25, 121.56, 133.13, 142.44, 151.10, 160.55, 169.74])
+                },
+                barem: {
+                    low: { PTT: 34.16, Aras: 48.33, Sürat: 54.58, 'Kolay Gelsin': 55.83, 'DHL eCommerce': 57.08, Yurtiçi: 83.33 },     // 0-149.99 TL
+                    high: { PTT: 65.83, Aras: 79.16, Sürat: 85.41, 'Kolay Gelsin': 86.66, 'DHL eCommerce': 87.91, Yurtiçi: 113.33 }   // 149.99-299.99 TL
+                }
+            },
+            pazarama: {
+                id: 'pazarama',
+                name: 'Pazarama',
+                color: '#0057FF',
+                icon: 'fa-cart-shopping',
+                defaultCommission: 17,
+                phbRate: 0.0235,
+                serviceFeeExVat: 8.99,
+                cargos: {
+                    'PTT': extendDesiArray([85.08, 85.08, 85.08, 103, 108.37, 114.64, 121.76, 135.69, 149.57, 169.72])
+                },
+                barem: {
+                    'sameDay': {
+                        low: { Aras: 48.33, 'DHL eCommerce': 57.08, 'Kolay Gelsin': 55.83, PTT: 34.16, Sürat: 54.58, Yurtiçi: 83.33 },
+                        high: { Aras: 79.16, 'DHL eCommerce': 87.91, 'Kolay Gelsin': 86.66, PTT: 65.83, Sürat: 85.41, Yurtiçi: 113.33 }
+                    },
+                    'notSameDay': {
+                        low: { Aras: 80.83, 'DHL eCommerce': 89.58, 'Kolay Gelsin': 88.33, PTT: 68.74, Sürat: 87.08, Yurtiçi: 114.16 },
+                        high: { Aras: 86.24, 'DHL eCommerce': 94.99, 'Kolay Gelsin': 93.74, PTT: 74.16, Sürat: 92.49, Yurtiçi: 119.16 }
+                    }
+                }
+            },
+            ciceksepeti: {
+                id: 'ciceksepeti',
+                name: 'Çiçeksepeti',
+                color: '#E11D48',
+                icon: 'fa-fan',
+                defaultCommission: 20,
+                phbRate: 0.0235,
+                listingFeeExVat: 8.25,
+                usageFeeRate: 0.0199,
+                cargos: {
+                    'Sürat': extendDesiArray([92.10, 92.10, 104.50, 114.20, 121.80, 131.40, 140.90, 150.20, 159.50, 168.80]),
+                    'MNG (DHL eCommerce)': extendDesiArray([94.40, 94.40, 106.80, 116.50, 124.10, 134.90, 144.20, 153.60, 162.90, 172.10]),
+                    'Aras': extendDesiArray([90.80, 90.80, 102.30, 111.90, 119.50, 129.80, 138.40, 147.90, 156.20, 165.40])
+                }
+            }
+        };
+
+            // DOM Elements
+        const els = {
+            tabsContainer: document.getElementById('tabsContainer'),
+            calculatorView: document.getElementById('calculatorView'),
+            comparisonView: document.getElementById('comparisonView'),
+            activeMarketTitle: document.getElementById('activeMarketTitle'),
+            inpBuyPrice: document.getElementById('inpBuyPrice'),
+            inpSellPrice: document.getElementById('inpSellPrice'),
+            inpCommission: document.getElementById('inpCommission'),
+            commissionContainer: document.getElementById('commissionContainer'),
+            ideasoftInstallmentContainer: document.getElementById('ideasoftInstallmentContainer'),
+            selInstallment: document.getElementById('selInstallment'),
+            selCargo: document.getElementById('selCargo'),
+            inpDesi: document.getElementById('inpDesi'),
+            desiBadge: document.getElementById('desiBadge'),
+            trendyolOptions: document.getElementById('trendyolOptions'),
+            selTrendyolSameDay: document.getElementById('selTrendyolSameDay'),
+            selTrendyolBaremTime: document.getElementById('selTrendyolBaremTime'),
+            pazaramaOptions: document.getElementById('pazaramaOptions'),
+            selPazaramaSameDay: document.getElementById('selPazaramaSameDay'),
+            inpExtraCost: document.getElementById('inpExtraCost'),
+            inpDiscount: document.getElementById('inpDiscount'),
+            activeRuleBanner: document.getElementById('activeRuleBanner'),
+            activeRuleText: document.getElementById('activeRuleText'),
+            // KPIs
+            kpiTotalCost: document.getElementById('kpiTotalCost'),
+            kpiPayableVat: document.getElementById('kpiPayableVat'),
+            kpiStopaj: document.getElementById('kpiStopaj'),
+            kpiUnitProfit: document.getElementById('kpiUnitProfit'),
+            kpiProfitMargin: document.getElementById('kpiProfitMargin'),
+            kpiRoi: document.getElementById('kpiRoi'),
+            // Tables & Charts
+            breakdownTableBody: document.getElementById('breakdownTableBody'),
+            chartLegend: document.getElementById('chartLegend'),
+            // Discount Helper
+            discBasePrice: document.getElementById('discBasePrice'),
+            discRate: document.getElementById('discRate'),
+            discAmountOut: document.getElementById('discAmountOut'),
+            discFinalOut: document.getElementById('discFinalOut'),
+            applyDiscountBtn: document.getElementById('applyDiscountBtn'),
+            // Comparison
+            compBuyBadge: document.getElementById('compBuyBadge'),
+            compSellBadge: document.getElementById('compSellBadge'),
+            compDesiBadge: document.getElementById('compDesiBadge'),
+            comparisonTableBody: document.getElementById('comparisonTableBody'),
+            // Cargo Editor
+            cargoView: document.getElementById('cargoView'),
+            cargoMarketTabs: document.getElementById('cargoMarketTabs'),
+            cargoBaremEditor: document.getElementById('cargoBaremEditor'),
+            cargoTableHead: document.getElementById('cargoTableHead'),
+            cargoTableBody: document.getElementById('cargoTableBody'),
+            resetCargoPricesBtn: document.getElementById('resetCargoPricesBtn'),
+            cargoSaveStatus: document.getElementById('cargoSaveStatus')
+        };
+
+        // Varsayılan kargo & barem fiyatlarını sıfırlamak için yedek kopya
+        const DEFAULT_CARGO_BACKUP = JSON.parse(JSON.stringify(
+            Object.fromEntries(
+                Object.entries(MARKETPLACES).map(([k, v]) => [k, { cargos: v.cargos, barem: v.barem || null }])
+            )
+        ));
+        let activeCargoMarket = 'trendyol';
+        let cargoStatusTimer = null;
+
+        // Esnek KDV Durumu
+        const vatState = {
+            buyVatRate: 0.20,
+            buyVatMode: 'inc',
+            sellVatRate: 0.20,
+            sellVatMode: 'inc',
+            extraVatRate: 0.20,
+            extraVatMode: 'inc'
+        };
+
+        // Para ve Yüzde Formatlayıcılar
+        function fmtTL(val) {
+            return new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(val || 0) + ' ₺';
+        }
+
+        function fmtPct(val) {
+            return '%' + new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(val || 0);
+        }
+
+        // Eksik olan state ve grafik değişkenleri + KDV ayrıştırma yardımcısı
+        let activeTab = 'trendyol';
+        let costChartInstance = null;
+        let comparisonChartInstance = null;
+
+        function splitVat(amount, rate, mode) {
+            const val = Number(amount) || 0;
+            const r = Number(rate) || 0;
+            if (mode === 'exc') {
+                const exVat = val;
+                const vat = exVat * r;
+                return { exVat, vat, incVat: exVat + vat };
+            }
+            const incVat = val;
+            const exVat = incVat / (1 + r);
+            const vat = incVat - exVat;
+            return { exVat, vat, incVat };
+        }
+
+        // ==========================================
+        // 3. HESAPLAMA MOTORU
+        // ==========================================
+        function calculateMarketplace(marketId, params) {
+            const m = MARKETPLACES[marketId];
+            
+            // Esnek KDV hesaplamaları
+            const buyObj = splitVat(params.buyPrice, params.buyVatRate, params.buyVatMode);
+            const rawSellObj = splitVat(params.sellPrice, params.sellVatRate, params.sellVatMode);
+            const sellIncAfterDiscount = Math.max(0, rawSellObj.incVat - params.discount);
+            const sellObj = splitVat(sellIncAfterDiscount, params.sellVatRate, 'inc');
+            const extraObj = splitVat(params.extraCost, params.extraVatRate, params.extraVatMode);
+
+            const buyIncVat = buyObj.incVat, buyExVat = buyObj.exVat, buyVat = buyObj.vat;
+            const sellIncVat = sellObj.incVat, sellExVat = sellObj.exVat, sellVat = sellObj.vat;
+            const extraIncVat = extraObj.incVat, extraExVat = extraObj.exVat, extraVat = extraObj.vat;
+
+            const desi = params.desi;
+
+            // Kargo seçimi
+            let cargoName = params.cargoName;
+            if (!cargoName || !m.cargos[cargoName]) {
+                cargoName = Object.keys(m.cargos)[0];
+            }
+
+            let cargoExVat = m.cargos[cargoName][desi - 1];
+            let baremNote = '';
+
+            // Barem Kontrolleri
+            if (marketId === 'trendyol' && desi <= 10 && sellIncVat < 350 && sellIncVat > 0) {
+                const timeKey = params.trendyolBaremTime || '1day';
+                const tier = sellIncVat < 200 ? 'low' : 'high';
+                cargoExVat = m.barem[timeKey][tier][cargoName];
+            } else if (marketId === 'n11' && desi <= 5 && sellIncVat < 300 && sellIncVat > 0) {
+                const tier = sellIncVat < 150 ? 'low' : 'high';
+                if (m.barem && m.barem[tier] && m.barem[tier][cargoName] !== undefined) {
+                    cargoExVat = m.barem[tier][cargoName];
+                    baremNote = `N11 ${tier === 'low' ? '0-149,99 TL' : '150-299,99 TL'} Şartlı Kargo Barem Desteği Uygulandı!`;
+                }
+            } else if (marketId === 'pazarama' && sellIncVat <= 300 && sellIncVat > 0) {
+                const timeKey = params.pazaramaSameDay || 'sameDay';
+                const tier = sellIncVat < 150 ? 'low' : 'high';
+                if (m.barem && m.barem[timeKey] && m.barem[timeKey][tier] && m.barem[timeKey][tier][cargoName] !== undefined) {
+                    cargoExVat = m.barem[timeKey][tier][cargoName];
+                    baremNote = `Pazarama ${tier === 'low' ? '0-149,99 TL' : '150-300 TL'} (${timeKey === 'sameDay' ? 'Aynı Gün' : 'Aynı Gün Değilse'}) Barem Desteği Uygulandı!`;
+                }
+            }
+
+            // Komisyon Oranı (Her zaman %20 KDV dahil hizmet faturası olarak kesilir)
+            const commRate = params.commissionOverride !== undefined ? params.commissionOverride : m.defaultCommission;
+            const commissionIncVat = sellIncVat * (commRate / 100);
+            const commObj = splitVat(commissionIncVat, VAT_RATE, 'inc');
+
+            // Kargo (%20 KDV)
+            const cargoObj = splitVat(cargoExVat, VAT_RATE, 'exc');
+
+            // Pazaryerine Özel Ek Kesintiler
+            const extraItems = [];
+            if (marketId === 'trendyol') {
+                const sEx = parseFloat(params.trendyolSameDay || 10.99);
+                extraItems.push({ label: 'Hizmet Bedeli', ...splitVat(sEx, VAT_RATE, 'exc') });
+            } else if (marketId === 'hepsiburada') {
+                extraItems.push({ label: 'Hizmet Bedeli', ...splitVat(m.serviceFeeExVat, VAT_RATE, 'exc') });
+                const pInc = sellIncVat * m.paymentServiceRate;
+                extraItems.push({ label: 'Ödeme Servis Maliyeti (%1)', ...splitVat(pInc, VAT_RATE, 'inc') });
+            } else if (marketId === 'n11') {
+                extraItems.push({ label: 'Posta Hizmet Bedeli (%2.35)', ...splitVat(cargoExVat * m.phbRate, VAT_RATE, 'exc') });
+                extraItems.push({ label: 'Pazarlama Hizmet Bedeli (%1)', ...splitVat(sellIncVat * m.marketingRate, VAT_RATE, 'inc') });
+                extraItems.push({ label: 'Pazaryeri Hizmet Bedeli (%0.67)', ...splitVat(sellIncVat * m.marketplaceFeeRate, VAT_RATE, 'inc') });
+            } else if (marketId === 'pazarama') {
+                extraItems.push({ label: 'Posta Hizmet Bedeli (%2.35)', ...splitVat(cargoExVat * m.phbRate, VAT_RATE, 'exc') });
+                extraItems.push({ label: 'Platform Hizmet Bedeli', ...splitVat(m.serviceFeeExVat, VAT_RATE, 'exc') });
+            } else if (marketId === 'ciceksepeti') {
+                extraItems.push({ label: 'Posta Hizmet Bedeli (%2.35)', ...splitVat(cargoExVat * m.phbRate, VAT_RATE, 'exc') });
+                extraItems.push({ label: 'Listeleme Bedeli', ...splitVat(m.listingFeeExVat, VAT_RATE, 'exc') });
+                extraItems.push({ label: 'Kullanım Bedeli (%1.99)', ...splitVat(sellIncVat * m.usageFeeRate, VAT_RATE, 'inc') });
+            } else if (marketId === 'shopier') {
+                extraItems.push({ label: 'Posta Hizmet Bedeli (%2.35)', ...splitVat(cargoExVat * m.phbRate, VAT_RATE, 'exc') });
+            }
+
+            const totalOtherFeesIncVat = extraItems.reduce((acc, item) => acc + item.incVat, 0);
+            const totalOtherFeesVat = extraItems.reduce((acc, item) => acc + item.vat, 0);
+
+            const totalExpenseVat = buyVat + cargoObj.vat + commObj.vat + extraVat + totalOtherFeesVat;
+            const payableVat = Math.max(0, sellVat - totalExpenseVat);
+
+            // %1 E-Ticaret Stopaj Kesintisi (KDV Hariç Satış Tutarı Üzerinden)
+            const stopaj = sellExVat * 0.01;
+
+            // Toplam Maliyet, Net Kâr, Kâr Marjı & ROI
+            const totalCostIncVat = buyIncVat + cargoObj.incVat + commObj.incVat + extraIncVat + totalOtherFeesIncVat;
+            const unitProfit = sellIncVat - totalCostIncVat - payableVat - stopaj;
+            const profitMargin = sellIncVat > 0 ? (unitProfit / sellIncVat) * 100 : 0;
+            const roi = buyIncVat > 0 ? (unitProfit / buyIncVat) * 100 : 0;
+
+            return {
+                marketId,
+                cargoName,
+                baremNote,
+                sellExVat, sellVat, sellIncVat,
+                buyExVat, buyVat, buyIncVat,
+                cargoExVat: cargoObj.exVat, cargoVat: cargoObj.vat, cargoIncVat: cargoObj.incVat,
+                commExVat: commObj.exVat, commVat: commObj.vat, commissionIncVat: commObj.incVat,
+                extraExVat, extraVat, extraIncVat,
+                extraItems,
+                totalOtherFeesIncVat,
+                totalCostIncVat,
+                payableVat,
+                stopaj,
+                unitProfit,
+                profitMargin,
+                roi
+            };
+        }
+
+        // ==========================================
+        // 4. ARAYÜZ GÜNCELLEME FONKSİYONLARI
+        // ==========================================
+        function renderTabs() {
+            let html = '';
+            Object.values(MARKETPLACES).forEach(m => {
+                const isActive = activeTab === m.id;
+                html += `
+                    <button onclick="switchTab('${m.id}')" class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all border ${
+                        isActive 
+                            ? 'text-white shadow-md border-transparent' 
+                            : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    }" style="${isActive ? `background-color: ${m.color};` : ''}">
+                        <i class="fa-solid ${m.icon}"></i>
+                        <span>${m.name}</span>
+                    </button>
+                `;
+            });
+            // Compare Tab
+            const isComp = activeTab === 'compare';
+            html += `
+                <button onclick="switchTab('compare')" class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all border ${
+                    isComp 
+                        ? 'bg-indigo-600 text-white shadow-md border-transparent' 
+                        : 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 border-indigo-200 dark:border-indigo-900/50 hover:bg-indigo-50 dark:hover:bg-indigo-950/30'
+                }">
+                    <i class="fa-solid fa-scale-balanced"></i>
+                    <span>Karşılaştırma</span>
+                </button>
+            `;
+            // Cargo Prices Tab
+            const isCargo = activeTab === 'cargo';
+            html += `
+                <button onclick="switchTab('cargo')" class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all border ${
+                    isCargo 
+                        ? 'bg-emerald-600 text-white shadow-md border-transparent' 
+                        : 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-900/50 hover:bg-emerald-50 dark:hover:bg-emerald-950/30'
+                }">
+                    <i class="fa-solid fa-truck-fast"></i>
+                    <span>Kargo Fiyatları</span>
+                </button>
+            `;
+            els.tabsContainer.innerHTML = html;
+        }
+
+        function switchTab(tabId) {
+            activeTab = tabId;
+            renderTabs();
+
+            if (tabId === 'compare') {
+                els.calculatorView.classList.add('hidden');
+                els.cargoView.classList.add('hidden');
+                els.comparisonView.classList.remove('hidden');
+                updateComparison();
+                return;
+            }
+
+            if (tabId === 'cargo') {
+                els.calculatorView.classList.add('hidden');
+                els.comparisonView.classList.add('hidden');
+                els.cargoView.classList.remove('hidden');
+                renderCargoEditor();
+                return;
+            }
+
+            els.calculatorView.classList.remove('hidden');
+            els.comparisonView.classList.add('hidden');
+            els.cargoView.classList.add('hidden');
+
+            const m = MARKETPLACES[tabId];
+            document.documentElement.style.setProperty('--accent-color', m.color);
+            els.activeMarketTitle.innerHTML = `<span class="w-3 h-3 rounded-full" style="background-color: ${m.color}"></span> ${m.name} Hesaplama`;
+
+            // Populate cargo options
+            els.selCargo.innerHTML = Object.keys(m.cargos).map(c => `<option value="${c}">${c}</option>`).join('');
+
+            // Special controls visibility
+            els.trendyolOptions.classList.toggle('hidden', tabId !== 'trendyol');
+            els.pazaramaOptions.classList.toggle('hidden', tabId !== 'pazarama');
+            els.ideasoftInstallmentContainer.classList.toggle('hidden', tabId !== 'ideasoft');
+            els.commissionContainer.classList.toggle('hidden', tabId === 'ideasoft');
+
+            // Set default commission
+            els.inpCommission.value = m.defaultCommission;
+
+            updateCalculation();
+        }
+
+        function getCurrentParams() {
+            return {
+                buyPrice: parseFloat(els.inpBuyPrice.value) || 0,
+                buyVatRate: vatState.buyVatRate,
+                buyVatMode: vatState.buyVatMode,
+                sellPrice: parseFloat(els.inpSellPrice.value) || 0,
+                sellVatRate: vatState.sellVatRate,
+                sellVatMode: vatState.sellVatMode,
+                commissionOverride: activeTab === 'ideasoft' 
+                    ? parseFloat(els.selInstallment.value) 
+                    : (parseFloat(els.inpCommission.value) || 0),
+                cargoName: els.selCargo.value,
+                desi: parseInt(els.inpDesi.value) || 1,
+                extraCost: parseFloat(els.inpExtraCost.value) || 0,
+                extraVatRate: vatState.extraVatRate,
+                extraVatMode: vatState.extraVatMode,
+                discount: parseFloat(els.inpDiscount.value) || 0,
+                trendyolSameDay: els.selTrendyolSameDay.value,
+                trendyolBaremTime: els.selTrendyolBaremTime.value,
+                pazaramaSameDay: els.selPazaramaSameDay ? els.selPazaramaSameDay.value : 'sameDay'
+            };
+        }
+
+        function updateDesiQuickButtons(desiVal) {
+            document.querySelectorAll('#desiQuickBtns button').forEach(btn => {
+                const isActive = parseInt(btn.dataset.desi) === desiVal;
+                btn.className = isActive
+                    ? 'py-1.5 rounded-lg text-xs font-bold border transition-all bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                    : 'py-1.5 rounded-lg text-xs font-bold border transition-all bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700';
+            });
+        }
+
+        function updateCalculation() {
+            const params = getCurrentParams();
+            els.desiBadge.textContent = `${params.desi} Desi`;
+            updateDesiQuickButtons(params.desi);
+
+            const res = calculateMarketplace(activeTab, params);
+
+            // Barem Banner
+            if (res.baremNote) {
+                els.activeRuleBanner.classList.remove('hidden');
+                els.activeRuleText.textContent = res.baremNote;
+            } else {
+                els.activeRuleBanner.classList.add('hidden');
+            }
+
+            // KPIs
+            els.kpiTotalCost.textContent = fmtTL(res.totalCostIncVat + res.payableVat + res.stopaj);
+            els.kpiPayableVat.textContent = fmtTL(res.payableVat);
+            els.kpiStopaj.textContent = fmtTL(res.stopaj);
+            els.kpiUnitProfit.textContent = fmtTL(res.unitProfit);
+            els.kpiProfitMargin.textContent = fmtPct(res.profitMargin);
+            els.kpiRoi.textContent = fmtPct(res.roi);
+
+            // Color profit dynamically
+            if (res.unitProfit >= 0) {
+                els.kpiUnitProfit.className = 'text-lg sm:text-xl font-extrabold mt-1 text-emerald-600 dark:text-emerald-400';
+            } else {
+                els.kpiUnitProfit.className = 'text-lg sm:text-xl font-extrabold mt-1 text-rose-600 dark:text-rose-400';
+            }
+
+            // Breakdown Table
+            let rows = `
+                <tr class="font-medium text-emerald-700 dark:text-emerald-400 bg-emerald-50/40 dark:bg-emerald-950/20">
+                    <td class="py-2.5 px-4">Satış Geliri (İndirim Sonrası)</td>
+                    <td class="py-2.5 px-4 text-right">${fmtTL(res.sellExVat)}</td>
+                    <td class="py-2.5 px-4 text-right">${fmtTL(res.sellVat)}</td>
+                    <td class="py-2.5 px-4 text-right font-bold">${fmtTL(res.sellIncVat)}</td>
+                </tr>
+                <tr>
+                    <td class="py-2.5 px-4">Ürün Alış Maliyeti</td>
+                    <td class="py-2.5 px-4 text-right">${fmtTL(res.buyExVat)}</td>
+                    <td class="py-2.5 px-4 text-right">${fmtTL(res.buyVat)}</td>
+                    <td class="py-2.5 px-4 text-right font-semibold">${fmtTL(res.buyIncVat)}</td>
+                </tr>
+                <tr>
+                    <td class="py-2.5 px-4">Kargo Ücreti (${res.cargoName})</td>
+                    <td class="py-2.5 px-4 text-right">${fmtTL(res.cargoExVat)}</td>
+                    <td class="py-2.5 px-4 text-right">${fmtTL(res.cargoVat)}</td>
+                    <td class="py-2.5 px-4 text-right font-semibold">${fmtTL(res.cargoIncVat)}</td>
+                </tr>
+                <tr>
+                    <td class="py-2.5 px-4">Pazaryeri Komisyonu</td>
+                    <td class="py-2.5 px-4 text-right">${fmtTL(res.commExVat)}</td>
+                    <td class="py-2.5 px-4 text-right">${fmtTL(res.commVat)}</td>
+                    <td class="py-2.5 px-4 text-right font-semibold">${fmtTL(res.commissionIncVat)}</td>
+                </tr>
+            `;
+
+            res.extraItems.forEach(item => {
+                rows += `
+                    <tr>
+                        <td class="py-2.5 px-4">${item.label}</td>
+                        <td class="py-2.5 px-4 text-right">${fmtTL(item.exVat)}</td>
+                        <td class="py-2.5 px-4 text-right">${fmtTL(item.vat)}</td>
+                        <td class="py-2.5 px-4 text-right font-semibold">${fmtTL(item.incVat)}</td>
+                    </tr>
+                `;
+            });
+
+            rows += `
+                <tr>
+                    <td class="py-2.5 px-4">Ekstra Maliyetler (Paketleme)</td>
+                    <td class="py-2.5 px-4 text-right">${fmtTL(res.extraExVat)}</td>
+                    <td class="py-2.5 px-4 text-right">${fmtTL(res.extraVat)}</td>
+                    <td class="py-2.5 px-4 text-right font-semibold">${fmtTL(res.extraIncVat)}</td>
+                </tr>
+                <tr class="bg-slate-50/70 dark:bg-slate-800/40 font-semibold">
+                    <td class="py-2.5 px-4">Ödenecek KDV & %1 Stopaj</td>
+                    <td class="py-2.5 px-4 text-right">-</td>
+                    <td class="py-2.5 px-4 text-right text-amber-600 dark:text-amber-400">${fmtTL(res.payableVat)}</td>
+                    <td class="py-2.5 px-4 text-right">${fmtTL(res.payableVat + res.stopaj)}</td>
+                </tr>
+            `;
+            els.breakdownTableBody.innerHTML = rows;
+
+            // Update Chart
+            updateCostChart(res);
+        }
+
+        function updateCostChart(res) {
+            const labels = ['Ürün Alış', 'Kargo', 'Komisyon', 'Diğer Kesintiler', 'KDV & Stopaj', 'Net Kâr'];
+            const data = [
+                Math.max(0, res.buyIncVat),
+                Math.max(0, res.cargoIncVat),
+                Math.max(0, res.commissionIncVat),
+                Math.max(0, res.totalOtherFeesIncVat + res.extraIncVat),
+                Math.max(0, res.payableVat + res.stopaj),
+                Math.max(0, res.unitProfit)
+            ];
+            const colors = ['#64748B', '#3B82F6', '#F59E0B', '#A855F7', '#F43F5E', '#10B981'];
+
+            if (costChartInstance) {
+                costChartInstance.data.datasets[0].data = data;
+                costChartInstance.update();
+            } else {
+                const ctx = document.getElementById('costChart').getContext('2d');
+                costChartInstance = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            data: data,
+                            backgroundColor: colors,
+                            borderWidth: 0,
+                            hoverOffset: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '68%',
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(ctx) {
+                                        return ` ${ctx.label}: ${fmtTL(ctx.raw)}`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Custom Legend
+            els.chartLegend.innerHTML = labels.map((lbl, idx) => `
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${colors[idx]}"></span>
+                        <span class="text-slate-600 dark:text-slate-400">${lbl}</span>
+                    </div>
+                    <span class="font-semibold text-slate-800 dark:text-slate-200">${fmtTL(data[idx])}</span>
+                </div>
+            `).join('');
+        }
+
+        function updateComparison() {
+            const baseParams = getCurrentParams();
+            els.compBuyBadge.textContent = fmtTL(baseParams.buyPrice);
+            els.compSellBadge.textContent = fmtTL(baseParams.sellPrice);
+            els.compDesiBadge.textContent = `${baseParams.desi} Desi`;
+
+            const results = Object.keys(MARKETPLACES).map(mId => {
+                // Her pazaryeri için varsayılan komisyon ve en ucuz kargo ile hesapla
+                const m = MARKETPLACES[mId];
+                let bestRes = null;
+                Object.keys(m.cargos).forEach(cargoName => {
+                    const r = calculateMarketplace(mId, {
+                        ...baseParams,
+                        cargoName,
+                        commissionOverride: m.defaultCommission
+                    });
+                    if (!bestRes || r.unitProfit > bestRes.unitProfit) {
+                        bestRes = r;
+                    }
+                });
+                return bestRes;
+            });
+
+            // Sırala: En yüksek kârdan düşüğe
+            results.sort((a, b) => b.unitProfit - a.unitProfit);
+
+            els.comparisonTableBody.innerHTML = results.map((r, i) => {
+                const m = MARKETPLACES[r.marketId];
+                const isBest = i === 0;
+                return `
+                    <tr class="${isBest ? 'bg-emerald-50/50 dark:bg-emerald-950/20' : ''} hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+                        <td class="py-3 px-4 font-bold flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${m.color}"></span>
+                            ${m.name}
+                            ${isBest ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900 text-emerald-700 dark:text-emerald-300">En Kârlı</span>' : ''}
+                        </td>
+                        <td class="py-3 px-4 text-slate-600 dark:text-slate-400">${r.cargoName}</td>
+                        <td class="py-3 px-4 text-right">${fmtTL(r.cargoIncVat)}</td>
+                        <td class="py-3 px-4 text-right">${fmtTL(r.commissionIncVat)}</td>
+                        <td class="py-3 px-4 text-right">${fmtTL(r.totalOtherFeesIncVat + r.stopaj)}</td>
+                        <td class="py-3 px-4 text-right font-extrabold ${r.unitProfit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${fmtTL(r.unitProfit)}</td>
+                        <td class="py-3 px-4 text-right font-semibold">${fmtPct(r.profitMargin)}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Comparison Bar Chart
+            const ctx = document.getElementById('comparisonChart').getContext('2d');
+            if (comparisonChartInstance) {
+                comparisonChartInstance.destroy();
+            }
+            comparisonChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: results.map(r => MARKETPLACES[r.marketId].name),
+                    datasets: [{
+                        label: 'Birim Net Kâr (₺)',
+                        data: results.map(r => Number(r.unitProfit.toFixed(2))),
+                        backgroundColor: results.map(r => MARKETPLACES[r.marketId].color),
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => ` Net Kâr: ${fmtTL(ctx.raw)}`
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            grid: { color: document.documentElement.classList.contains('dark') ? '#1E293B' : '#E2E8F0' },
+                            ticks: { color: '#64748B' }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#64748B' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Discount Tool Logic
+        function updateDiscountTool() {
+            const base = parseFloat(els.discBasePrice.value) || 0;
+            const rate = parseFloat(els.discRate.value) || 0;
+            const amount = base * (rate / 100);
+            const final = base - amount;
+            els.discAmountOut.textContent = fmtTL(amount);
+            els.discFinalOut.textContent = fmtTL(final);
+        }
+
+        els.applyDiscountBtn.addEventListener('click', () => {
+            const base = parseFloat(els.discBasePrice.value) || 0;
+            const rate = parseFloat(els.discRate.value) || 0;
+            const final = base - (base * (rate / 100));
+            els.inpSellPrice.value = base.toFixed(2);
+            els.inpDiscount.value = (base - final).toFixed(2);
+            updateCalculation();
+        });
+
+        // Theme Toggle
+        document.getElementById('themeToggle').addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark');
+            if (activeTab === 'compare') updateComparison();
+        });
+
+        // Attach Input Listeners
+        [
+            els.inpBuyPrice, els.inpSellPrice,
+            els.inpCommission, els.selInstallment,
+            els.selCargo, els.inpDesi, els.selTrendyolSameDay,
+            els.selTrendyolBaremTime, els.selPazaramaSameDay, els.inpExtraCost,
+            els.inpDiscount
+        ].forEach(el => {
+            if (el) {
+                el.addEventListener('input', updateCalculation);
+                el.addEventListener('change', updateCalculation);
+            }
+        });
+
+        // KDV Oranı ve Dahil/Hariç Buton Grupları Listener
+        document.querySelectorAll('[data-btn-group]').forEach(group => {
+            const stateKey = group.dataset.btnGroup;
+            group.querySelectorAll('button').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const val = btn.dataset.val;
+                    vatState[stateKey] = (val === 'inc' || val === 'exc') ? val : parseFloat(val);
+                    group.querySelectorAll('button').forEach(b => {
+                        b.className = b === btn
+                            ? 'px-2 py-0.5 rounded-md text-[11px] font-semibold transition-all bg-indigo-600 text-white shadow-sm'
+                            : 'px-2 py-0.5 rounded-md text-[11px] font-semibold transition-all text-slate-600 dark:text-slate-300';
+                    });
+                    updateCalculation();
+                });
+            });
+        });
+
+        // Hızlı Desi Butonları Listener
+        document.querySelectorAll('#desiQuickBtns button').forEach(btn => {
+            btn.addEventListener('click', () => {
+                els.inpDesi.value = btn.dataset.desi;
+                updateCalculation();
+            });
+        });
+
+        [els.discBasePrice, els.discRate].forEach(el => {
+            el.addEventListener('input', updateDiscountTool);
+        });
+
+        // ==========================================
+        // 5. KARGO FİYATLARI DÜZENLEYİCİ
+        // ==========================================
+        function showCargoSavedBadge() {
+            els.cargoSaveStatus.classList.remove('opacity-0');
+            clearTimeout(cargoStatusTimer);
+            cargoStatusTimer = setTimeout(() => {
+                els.cargoSaveStatus.classList.add('opacity-0');
+            }, 1500);
+        }
+
+        function renderCargoEditor() {
+            // Alt sekmeler (pazaryerleri)
+            els.cargoMarketTabs.innerHTML = Object.values(MARKETPLACES).map(m => {
+                const isAct = activeCargoMarket === m.id;
+                return `
+                    <button type="button" onclick="selectCargoMarket('${m.id}')" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border ${
+                        isAct
+                            ? 'text-white border-transparent shadow-sm'
+                            : 'bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    }" style="${isAct ? `background-color: ${m.color};` : ''}">
+                        <i class="fa-solid ${m.icon}"></i> ${m.name}
+                    </button>
+                `;
+            }).join('');
+
+            const m = MARKETPLACES[activeCargoMarket];
+            const cargoNames = Object.keys(m.cargos);
+
+            // Barem Düzenleyici (Trendyol ve N11 için)
+            if (activeCargoMarket === 'trendyol' && m.barem) {
+                els.cargoBaremEditor.classList.remove('hidden');
+                const cols = Object.keys(m.barem['1day'].low);
+                els.cargoBaremEditor.innerHTML = `
+                    <div class="text-xs font-bold text-amber-800 dark:text-amber-300 mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-bolt"></i> Trendyol Barem Destek Fiyatları (&lt;350 TL, 10 Desi ve altı, KDV Hariç)
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left border-collapse">
+                            <thead>
+                                <tr class="text-amber-900 dark:text-amber-200 border-b border-amber-200/70 dark:border-amber-800/50">
+                                    <th class="py-1.5 pr-3 font-semibold">Temin / Aralık</th>
+                                    ${cols.map(c => `<th class="py-1.5 px-1.5 font-semibold text-right">${c}</th>`).join('')}
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-amber-200/40 dark:divide-amber-800/30">
+                                ${[
+                                    { time: '1day', tier: 'low', label: '1 Gün (0-200 ₺)' },
+                                    { time: '1day', tier: 'high', label: '1 Gün (200-350 ₺)' },
+                                    { time: 'more', tier: 'low', label: '1+ Gün (0-200 ₺)' },
+                                    { time: 'more', tier: 'high', label: '1+ Gün (200-350 ₺)' }
+                                ].map(row => `
+                                    <tr>
+                                        <td class="py-1.5 pr-3 font-medium whitespace-nowrap">${row.label}</td>
+                                        ${cols.map(c => `
+                                            <td class="py-1 px-1">
+                                                <input type="number" step="0.01" min="0" value="${m.barem[row.time][row.tier][c]}"
+                                                    onchange="updateBaremPrice('${activeCargoMarket}', '${row.time}', '${row.tier}', '${c}', this.value)"
+                                                    class="w-20 text-right px-2 py-1 rounded-lg border border-amber-200 dark:border-amber-800/60 bg-white dark:bg-slate-900 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                            </td>
+                                        `).join('')}
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            } else if (activeCargoMarket === 'n11' && m.barem) {
+                els.cargoBaremEditor.classList.remove('hidden');
+                const cols = Object.keys(m.barem.low);
+                els.cargoBaremEditor.innerHTML = `
+                    <div class="text-xs font-bold text-amber-800 dark:text-amber-300 mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-bolt"></i> N11 Şartlı Kargo Barem Fiyatları (5 Desi ve altı, 300 TL altı, KDV Hariç)
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left border-collapse">
+                            <thead>
+                                <tr class="text-amber-900 dark:text-amber-200 border-b border-amber-200/70 dark:border-amber-800/50">
+                                    <th class="py-1.5 pr-3 font-semibold">Sepet Aralığı</th>
+                                    ${cols.map(c => `<th class="py-1.5 px-1.5 font-semibold text-right whitespace-nowrap">${c}</th>`).join('')}
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-amber-200/40 dark:divide-amber-800/30">
+                                ${[
+                                    { tier: 'low', label: '0 - 149,99 ₺' },
+                                    { tier: 'high', label: '150 - 299,99 ₺' }
+                                ].map(row => `
+                                    <tr>
+                                        <td class="py-1.5 pr-3 font-medium whitespace-nowrap">${row.label}</td>
+                                        ${cols.map(c => `
+                                            <td class="py-1 px-1">
+                                                <input type="number" step="0.01" min="0" value="${m.barem[row.tier][c]}"
+                                                    onchange="updateBaremPrice('${activeCargoMarket}', '', '${row.tier}', '${c}', this.value)"
+                                                    class="w-20 text-right px-2 py-1 rounded-lg border border-amber-200 dark:border-amber-800/60 bg-white dark:bg-slate-900 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                            </td>
+                                        `).join('')}
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            } else if (activeCargoMarket === 'pazarama' && m.barem) {
+                els.cargoBaremEditor.classList.remove('hidden');
+                const cols = Object.keys(m.barem.sameDay.low);
+                els.cargoBaremEditor.innerHTML = `
+                    <div class="text-xs font-bold text-amber-800 dark:text-amber-300 mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-bolt"></i> Pazarama Barem Destek Fiyatları (300 TL altı, KDV Hariç)
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left border-collapse">
+                            <thead>
+                                <tr class="text-amber-900 dark:text-amber-200 border-b border-amber-200/70 dark:border-amber-800/50">
+                                    <th class="py-1.5 pr-3 font-semibold">Temin / Aralık</th>
+                                    ${cols.map(c => `<th class="py-1.5 px-1.5 font-semibold text-right whitespace-nowrap">${c}</th>`).join('')}
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-amber-200/40 dark:divide-amber-800/30">
+                                ${[
+                                    { time: 'sameDay', tier: 'low', label: 'Aynı Gün (0-149,99 ₺)' },
+                                    { time: 'sameDay', tier: 'high', label: 'Aynı Gün (150-300 ₺)' },
+                                    { time: 'notSameDay', tier: 'low', label: 'Aynı Gün Değil (0-149,99 ₺)' },
+                                    { time: 'notSameDay', tier: 'high', label: 'Aynı Gün Değil (150-300 ₺)' }
+                                ].map(row => `
+                                    <tr>
+                                        <td class="py-1.5 pr-3 font-medium whitespace-nowrap">${row.label}</td>
+                                        ${cols.map(c => `
+                                            <td class="py-1 px-1">
+                                                <input type="number" step="0.01" min="0" value="${m.barem[row.time][row.tier][c]}"
+                                                    onchange="updateBaremPrice('${activeCargoMarket}', '${row.time}', '${row.tier}', '${c}', this.value)"
+                                                    class="w-20 text-right px-2 py-1 rounded-lg border border-amber-200 dark:border-amber-800/60 bg-white dark:bg-slate-900 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                            </td>
+                                        `).join('')}
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            } else {
+                els.cargoBaremEditor.classList.add('hidden');
+            }
+
+            // Tablo Başlıkları
+            els.cargoTableHead.innerHTML = `
+                <tr>
+                    <th class="py-3 px-4 font-bold w-24">Desi / KG</th>
+                    ${cargoNames.map(c => `<th class="py-3 px-3 font-bold text-right whitespace-nowrap">${c}</th>`).join('')}
+                </tr>
+            `;
+
+            // 1 - 30 Desi Satırları
+            let rowsHtml = '';
+            for (let i = 0; i < 30; i++) {
+                rowsHtml += `
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+                        <td class="py-2 px-4 font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap">${i + 1} Desi</td>
+                        ${cargoNames.map(c => `
+                            <td class="py-1.5 px-2 text-right">
+                                <input type="number" step="0.01" min="0" value="${m.cargos[c][i]}"
+                                    onchange="updateCargoPrice('${activeCargoMarket}', '${c}', ${i}, this.value)"
+                                    class="w-24 text-right px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </td>
+                        `).join('')}
+                    </tr>
+                `;
+            }
+            els.cargoTableBody.innerHTML = rowsHtml;
+        }
+
+        function selectCargoMarket(mId) {
+            activeCargoMarket = mId;
+            renderCargoEditor();
+        }
+
+        function updateCargoPrice(mId, cargoName, desiIdx, val) {
+            const num = parseFloat(val);
+            if (!isNaN(num) && num >= 0) {
+                MARKETPLACES[mId].cargos[cargoName][desiIdx] = num;
+                showCargoSavedBadge();
+            }
+        }
+
+        function updateBaremPrice(mId, timeKey, tier, cargoName, val) {
+            const num = parseFloat(val);
+            if (!isNaN(num) && num >= 0) {
+                if (timeKey) {
+                    MARKETPLACES[mId].barem[timeKey][tier][cargoName] = num;
+                } else {
+                    MARKETPLACES[mId].barem[tier][cargoName] = num;
+                }
+                showCargoSavedBadge();
+            }
+        }
+
+        els.resetCargoPricesBtn.addEventListener('click', () => {
+            const backup = DEFAULT_CARGO_BACKUP[activeCargoMarket];
+            MARKETPLACES[activeCargoMarket].cargos = JSON.parse(JSON.stringify(backup.cargos));
+            if (backup.barem) {
+                MARKETPLACES[activeCargoMarket].barem = JSON.parse(JSON.stringify(backup.barem));
+            }
+            renderCargoEditor();
+            showCargoSavedBadge();
+        });
+
+        // Initialize App
+        window.onload = () => {
+            switchTab('trendyol');
+            updateDiscountTool();
+        };
+    </script>
+</body>
+</html>
